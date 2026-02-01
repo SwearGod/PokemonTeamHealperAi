@@ -37,7 +37,7 @@
                     <h5 class="mb-0">Base Stats</h5>
                 </div>
                 <div class="card-body">
-                    <div class="mb-2" th:each="stat : ${{'HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'}}">
+                    <div class="mb-2" th:each="stat : ${T(java.util.Arrays).asList('HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed')}">
                         <div class="d-flex justify-content-between">
                             <small th:text="${stat}">Stat</small>
                             <small th:switch="${stat}">
