@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sync Data')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="text-center mb-4">
+                <h1><i class="bi bi-arrow-repeat me-2"></i>Sync Pokemon Data</h1>
+                <p class="text-muted">Download Pokemon data from PokeAPI</p>
+            </div>
+
+            <div class="card">
+                <div class="card-body text-center">
+                    <!-- Status -->
+                    <div class="mb-4">
+                        <div class="display-4 mb-2" th:text="${pokemonCount}">0</div>
+                        <p class="text-muted">Pokemon in Database</p>
+                    </div>
+
+                    <!-- Syncing Animation -->
+                    <div th:if="${syncing}" class="mb-4">
+                        <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="text-primary">Syncing data from PokeAPI...</p>
+                        <p class="text-muted small">This may take several minutes. You can leave this page.</p>
+                        <div class="progress" style="height: 4px;">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: 100%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Sync Button -->
+                    <div th:unless="${syncing}">
+                        <form method="post" th:action="@{/sync/start}">
+                            <button type="submit" class="btn btn-primary btn-lg"
+                                    th:disabled="${syncing}">
+                                <i class="bi bi-download me-2"></i>Start Sync
+                            </button>
+                        </form>
+
+                        <div th:if="${pokemonCount > 0}" class="mt-3">
+                            <p class="text-success"><i class="bi bi-check-circle me-1"></i>Data already synced!</p>
+                            <a href="/pokemon" class="btn btn-outline-primary">
+                                <i class="bi bi-list me-1"></i>View Pokedex
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Info -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>What gets synced?</h5>
+                </div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><i class="bi bi-circle-fill text-primary me-2" style="font-size: 8px;"></i>Pokemon</span>
+                        <span class="text-muted">~1025 entries</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><i class="bi bi-circle-fill text-success me-2" style="font-size: 8px;"></i>Moves</span>
+                        <span class="text-muted">~900 entries</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><i class="bi bi-circle-fill text-warning me-2" style="font-size: 8px;"></i>Abilities</span>
+                        <span class="text-muted">~300 entries</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Auto-refresh when syncing -->
+            <script th:if="${syncing}">
+                setTimeout(function() {
+                    location.reload();
+                }, 10000);
+            </script>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

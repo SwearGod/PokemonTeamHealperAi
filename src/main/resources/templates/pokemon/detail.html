@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${pokemon.displayName})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/pokemon">Pokedex</a></li>
+            <li class="breadcrumb-item active" th:text="${pokemon.displayName}">Pokemon</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <!-- Pokemon Info -->
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-body text-center">
+                    <img th:src="${pokemon.spriteUrl}" th:alt="${pokemon.displayName}"
+                         style="width: 150px; height: 150px; image-rendering: pixelated;">
+                    <h2 class="mt-3" th:text="${pokemon.displayName}">Pokemon</h2>
+                    <p class="text-muted mb-2">#[[${pokemon.pokedexNumber}]] | Gen [[${pokemon.generation}]]</p>
+                    <div class="mb-3">
+                        <span class="type-badge" th:classappend="'type-' + ${pokemon.type1}"
+                              th:text="${pokemon.type1}">Type</span>
+                        <span th:if="${pokemon.type2 != null}" class="type-badge ms-1"
+                              th:classappend="'type-' + ${pokemon.type2}" th:text="${pokemon.type2}">Type</span>
+                    </div>
+                    <span class="badge bg-secondary" th:text="${pokemon.tier}">OU</span>
+                </div>
+            </div>
+
+            <!-- Base Stats -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Base Stats</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2" th:each="stat : ${{'HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'}}">
+                        <div class="d-flex justify-content-between">
+                            <small th:text="${stat}">Stat</small>
+                            <small th:switch="${stat}">
+                                <span th:case="'HP'" th:text="${pokemon.hp}">0</span>
+                                <span th:case="'Attack'" th:text="${pokemon.attack}">0</span>
+                                <span th:case="'Defense'" th:text="${pokemon.defense}">0</span>
+                                <span th:case="'Sp. Atk'" th:text="${pokemon.specialAttack}">0</span>
+                                <span th:case="'Sp. Def'" th:text="${pokemon.specialDefense}">0</span>
+                                <span th:case="'Speed'" th:text="${pokemon.speed}">0</span>
+                            </small>
+                        </div>
+                        <div class="stat-bar">
+                            <div class="stat-bar-fill" th:switch="${stat}"
+                                 th:style="'width:' + (${stat == 'HP' ? pokemon.hp : stat == 'Attack' ? pokemon.attack : stat == 'Defense' ? pokemon.defense : stat == 'Sp. Atk' ? pokemon.specialAttack : stat == 'Sp. Def' ? pokemon.specialDefense : pokemon.speed} / 255.0 * 100) + '%; background-color:' + (${stat == 'HP' ? pokemon.hp : stat == 'Attack' ? pokemon.attack : stat == 'Defense' ? pokemon.defense : stat == 'Sp. Atk' ? pokemon.specialAttack : stat == 'Sp. Def' ? pokemon.specialDefense : pokemon.speed} > 100 ? '#28a745' : ${stat == 'HP' ? pokemon.hp : stat == 'Attack' ? pokemon.attack : stat == 'Defense' ? pokemon.defense : stat == 'Sp. Atk' ? pokemon.specialAttack : stat == 'Sp. Def' ? pokemon.specialDefense : pokemon.speed} > 70 ? '#ffc107' : '#dc3545')">
+                            </div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between">
+                        <strong>BST</strong>
+                        <strong th:text="${pokemon.baseStatTotal}">0</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Type Chart -->
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Type Matchups</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <h6 class="text-danger"><i class="bi bi-x-circle me-1"></i>Weak to (2x+)</h6>
+                            <div th:if="${#lists.isEmpty(typeChart.weaknesses())}" class="text-muted">None</div>
+                            <span th:each="t : ${typeChart.weaknesses()}" class="type-badge me-1 mb-1"
+                                  th:classappend="'type-' + ${t}" th:text="${t}">Type</span>
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="text-success"><i class="bi bi-shield-check me-1"></i>Resists (0.5x-)</h6>
+                            <div th:if="${#lists.isEmpty(typeChart.resistances())}" class="text-muted">None</div>
+                            <span th:each="t : ${typeChart.resistances()}" class="type-badge me-1 mb-1"
+                                  th:classappend="'type-' + ${t}" th:text="${t}">Type</span>
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="text-primary"><i class="bi bi-shield-x me-1"></i>Immune to (0x)</h6>
+                            <div th:if="${#lists.isEmpty(typeChart.immunities())}" class="text-muted">None</div>
+                            <span th:each="t : ${typeChart.immunities()}" class="type-badge me-1 mb-1"
+                                  th:classappend="'type-' + ${t}" th:text="${t}">Type</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Abilities -->
+            <div class="card mb-4" th:if="${!#lists.isEmpty(pokemon.abilities)}">
+                <div class="card-header">
+                    <h5 class="mb-0">Abilities</h5>
+                </div>
+                <ul class="list-group list-group-flush">
+                    <li th:each="ability : ${pokemon.abilities}" class="list-group-item">
+                        <strong th:text="${ability.displayName}">Ability</strong>
+                        <span th:if="${ability.isHidden}" class="badge bg-info ms-2">Hidden</span>
+                        <p class="mb-0 text-muted small" th:text="${ability.effect}">Effect</p>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Actions -->
+            <div class="d-flex gap-2">
+                <a href="/pokemon" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>Back to Pokedex
+                </a>
+                <a th:href="@{/api/v1/recommend/core/{id}(id=${pokemon.id})}"
+                   class="btn btn-primary" target="_blank">
+                    <i class="bi bi-lightbulb me-1"></i>Build Core Around
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

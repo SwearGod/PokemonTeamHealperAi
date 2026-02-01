@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Teams')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="bi bi-people me-2"></i>My Teams</h1>
+        <a href="/teams/new" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-1"></i>New Team
+        </a>
+    </div>
+
+    <div th:if="${#lists.isEmpty(teams)}" class="text-center py-5">
+        <i class="bi bi-inbox display-1 text-muted"></i>
+        <h4 class="mt-3 text-muted">No teams yet</h4>
+        <p class="text-muted">Create your first competitive Pokemon team!</p>
+        <a href="/teams/new" class="btn btn-primary btn-lg">
+            <i class="bi bi-plus-circle me-1"></i>Create Team
+        </a>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        <div th:each="team : ${teams}" class="col">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0" th:text="${team.name}">Team Name</h5>
+                    <span class="badge bg-primary" th:text="${team.format}">OU</span>
+                </div>
+                <div class="card-body">
+                    <!-- Team Members Preview -->
+                    <div class="d-flex flex-wrap gap-1 mb-3">
+                        <div th:each="member : ${team.members}" class="text-center">
+                            <img th:src="${member.pokemon.spriteUrl}"
+                                 th:alt="${member.pokemon.displayName}"
+                                 style="width: 48px; height: 48px; image-rendering: pixelated;"
+                                 th:title="${member.pokemon.displayName}">
+                        </div>
+                        <div th:if="${team.memberCount < 6}"
+                             th:each="i : ${#numbers.sequence(1, 6 - team.memberCount)}"
+                             class="d-flex align-items-center justify-content-center"
+                             style="width: 48px; height: 48px; border: 2px dashed #dee2e6; border-radius: 4px;">
+                            <i class="bi bi-plus text-muted"></i>
+                        </div>
+                    </div>
+
+                    <!-- AI Rating -->
+                    <div th:if="${team.aiRating != null}" class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted">AI Rating</span>
+                            <strong th:class="${team.aiRating >= 70 ? 'score-excellent' : team.aiRating >= 50 ? 'score-good' : team.aiRating >= 30 ? 'score-average' : 'score-poor'}"
+                                    th:text="${#numbers.formatDecimal(team.aiRating, 1, 1)}">0.0</strong>
+                        </div>
+                        <div class="progress" style="height: 6px;">
+                            <div class="progress-bar" role="progressbar"
+                                 th:style="'width:' + ${team.aiRating} + '%'"
+                                 th:classappend="${team.aiRating >= 70 ? 'bg-success' : team.aiRating >= 50 ? 'bg-info' : team.aiRating >= 30 ? 'bg-warning' : 'bg-danger'}">
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="text-muted small mb-0">
+                        <i class="bi bi-clock me-1"></i>
+                        Updated <span th:text="${#temporals.format(team.updatedAt, 'dd MMM yyyy')}">date</span>
+                    </p>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <div class="btn-group w-100">
+                        <a th:href="@{/teams/{id}(id=${team.id})}" class="btn btn-outline-primary">
+                            <i class="bi bi-eye"></i> View
+                        </a>
+                        <a th:href="@{/teams/{id}/analysis(id=${team.id})}" class="btn btn-outline-info">
+                            <i class="bi bi-graph-up"></i> Analyze
+                        </a>
+                        <a th:href="@{/teams/{id}/edit(id=${team.id})}" class="btn btn-outline-secondary">
+                            <i class="bi bi-pencil"></i> Edit
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Analysis - ' + ${team.name})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/teams">My Teams</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/teams/{id}(id=${team.id})}" th:text="${team.name}">Team</a></li>
+            <li class="breadcrumb-item active">Analysis</li>
+        </ol>
+    </nav>
+
+    <h1 class="mb-4"><i class="bi bi-graph-up me-2"></i>Team Analysis</h1>
+
+    <!-- Team Preview -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <div th:each="member : ${team.members}" class="text-center">
+            <img th:src="${member.pokemon.spriteUrl}" th:alt="${member.pokemon.displayName}"
+                 class="pokemon-sprite" th:title="${member.pokemon.displayName}">
+            <small class="d-block" th:text="${member.pokemon.displayName}">Pokemon</small>
+        </div>
+    </div>
+
+    <!-- Overall Rating -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="bi bi-award me-2"></i>Overall Rating</h5>
+        </div>
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-3 text-center">
+                    <div class="display-1 fw-bold"
+                         th:class="${rating.overallScore() >= 70 ? 'score-excellent' : rating.overallScore() >= 50 ? 'score-good' : rating.overallScore() >= 30 ? 'score-average' : 'score-poor'}"
+                         th:text="${#numbers.formatDecimal(rating.overallScore(), 1, 1)}">0.0</div>
+                    <p class="text-muted mb-0">out of 100</p>
+                    <small class="text-muted" th:text="'(' + ${rating.scoringMethod()} + ')'">Method</small>
+                </div>
+                <div class="col-md-9">
+                    <div th:each="entry : ${rating.breakdown()}">
+                        <div class="d-flex justify-content-between">
+                            <span th:text="${entry.key}">Category</span>
+                            <span th:text="${#numbers.formatDecimal(entry.value, 1, 1)}">0.0</span>
+                        </div>
+                        <div class="progress mb-2" style="height: 8px;">
+                            <div class="progress-bar" th:style="'width:' + ${entry.value} + '%'"
+                                 th:classappend="${entry.value >= 70 ? 'bg-success' : entry.value >= 50 ? 'bg-info' : entry.value >= 30 ? 'bg-warning' : 'bg-danger'}">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <hr>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <h6 class="text-success"><i class="bi bi-check-circle me-1"></i>Strengths</h6>
+                    <ul class="list-unstyled">
+                        <li th:each="s : ${rating.strengths()}">
+                            <i class="bi bi-check text-success me-1"></i>
+                            <span th:text="${s}">Strength</span>
+                        </li>
+                        <li th:if="${#lists.isEmpty(rating.strengths())}" class="text-muted">None identified</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h6 class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>Weaknesses</h6>
+                    <ul class="list-unstyled">
+                        <li th:each="w : ${rating.weaknesses()}">
+                            <i class="bi bi-x text-danger me-1"></i>
+                            <span th:text="${w}">Weakness</span>
+                        </li>
+                        <li th:if="${#lists.isEmpty(rating.weaknesses())}" class="text-muted">None identified</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Type Coverage -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-bullseye me-2"></i>Offensive Coverage</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between">
+                            <span>Coverage Score</span>
+                            <strong th:text="${#numbers.formatDecimal(offensive.score(), 1, 1)} + '%'">0%</strong>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-success" th:style="'width:' + ${offensive.score()} + '%'"></div>
+                        </div>
+                    </div>
+
+                    <h6>Super-effective against:</h6>
+                    <div class="mb-3">
+                        <th:block th:each="entry : ${offensive.coverage()}">
+                            <span th:if="${entry.value}" class="type-badge me-1 mb-1"
+                                  th:classappend="'type-' + ${entry.key}" th:text="${entry.key}">Type</span>
+                        </th:block>
+                    </div>
+
+                    <h6 class="text-danger" th:if="${!#lists.isEmpty(offensive.uncoveredTypes())}">Cannot hit super-effectively:</h6>
+                    <div th:if="${!#lists.isEmpty(offensive.uncoveredTypes())}">
+                        <span th:each="t : ${offensive.uncoveredTypes()}" class="type-badge me-1 mb-1"
+                              th:classappend="'type-' + ${t}" th:text="${t}" style="opacity: 0.6;">Type</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Defensive Weaknesses -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-shield me-2"></i>Defensive Analysis</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between">
+                            <span>Defense Score</span>
+                            <strong th:text="${#numbers.formatDecimal(defensive.score(), 1, 1)} + '%'">0%</strong>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar" th:style="'width:' + ${defensive.score()} + '%'"
+                                 th:classappend="${defensive.score() >= 70 ? 'bg-success' : defensive.score() >= 50 ? 'bg-info' : 'bg-warning'}"></div>
+                        </div>
+                    </div>
+
+                    <div th:if="${!#lists.isEmpty(defensive.criticalWeaknesses())}" class="alert alert-danger">
+                        <h6 class="mb-1"><i class="bi bi-exclamation-triangle me-1"></i>Critical Weaknesses (3+ weak)</h6>
+                        <span th:each="t : ${defensive.criticalWeaknesses()}" class="type-badge me-1"
+                              th:classappend="'type-' + ${t}" th:text="${t}">Type</span>
+                    </div>
+
+                    <div th:if="${!#lists.isEmpty(defensive.unresistedTypes())}" class="alert alert-warning">
+                        <h6 class="mb-1"><i class="bi bi-shield-x me-1"></i>No Resist For:</h6>
+                        <span th:each="t : ${defensive.unresistedTypes()}" class="type-badge me-1"
+                              th:classappend="'type-' + ${t}" th:text="${t}">Type</span>
+                    </div>
+
+                    <div th:if="${#lists.isEmpty(defensive.criticalWeaknesses()) && #lists.isEmpty(defensive.unresistedTypes())}"
+                         class="alert alert-success">
+                        <i class="bi bi-check-circle me-1"></i>Good defensive type coverage!
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Defensive Cores -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-link-45deg me-2"></i>Defensive Cores</h5>
+                </div>
+                <div class="card-body">
+                    <div th:if="${#lists.isEmpty(cores)}" class="text-muted">
+                        No strong defensive cores found.
+                    </div>
+                    <div th:each="core : ${cores}" class="mb-3 p-2 border rounded">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>[[${core.pokemon1()}]] + [[${core.pokemon2()}]]</strong>
+                            <span class="badge" th:classappend="${core.coverageScore() >= 70 ? 'bg-success' : 'bg-info'}"
+                                  th:text="${core.coverageScore()} + '%'">Score</span>
+                        </div>
+                        <small class="text-muted">
+                            Covers: <span th:each="t,iter : ${core.coveredWeaknesses()}">
+                                <span th:text="${t}">Type</span><span th:unless="${iter.last}">, </span>
+                            </span>
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hazard Support -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-triangle me-2"></i>Hazard Support</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-6">
+                            <h6>Setters</h6>
+                            <ul class="list-unstyled">
+                                <li th:each="s : ${hazards.hazardSetters()}" th:text="${s}">Setter</li>
+                                <li th:if="${#lists.isEmpty(hazards.hazardSetters())}" class="text-danger">
+                                    <i class="bi bi-x-circle me-1"></i>None
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="col-6">
+                            <h6>Removal</h6>
+                            <ul class="list-unstyled">
+                                <li th:each="r : ${hazards.hazardRemovers()}" th:text="${r}">Remover</li>
+                                <li th:if="${!hazards.hasRemoval()}" class="text-danger">
+                                    <i class="bi bi-x-circle me-1"></i>None
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <strong>Available:</strong>
+                        <span th:each="h : ${hazards.availableHazards()}" class="badge bg-secondary me-1" th:text="${h}">Hazard</span>
+                        <span th:if="${#lists.isEmpty(hazards.availableHazards())}" class="text-muted">None</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Speed Tiers -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-speedometer me-2"></i>Speed Tiers</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Distribution:</strong> <span th:text="${speed.distribution()}">Balanced</span></p>
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Pokemon</th>
+                                <th>Base</th>
+                                <th>Calculated</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="e : ${speed.entries()}">
+                                <td th:text="${e.pokemonName()}">Pokemon</td>
+                                <td th:text="${e.baseSpeed()}">0</td>
+                                <td th:text="${e.calculatedSpeed()}">0</td>
+                                <td>
+                                    <span th:if="${e.hasPriority()}" class="badge bg-info">Priority</span>
+                                    <span th:if="${e.hasSpeedBoost()}" class="badge bg-success">Boost</span>
+                                    <span th:if="${e.hasChoiceScarf()}" class="badge bg-warning">Scarf</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Role Analysis -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-person-badge me-2"></i>Team Roles</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center mb-3">
+                        <div class="col-3">
+                            <div class="display-6" th:text="${roles.sweepers()}">0</div>
+                            <small>Sweepers</small>
+                        </div>
+                        <div class="col-3">
+                            <div class="display-6" th:text="${roles.walls()}">0</div>
+                            <small>Walls</small>
+                        </div>
+                        <div class="col-3">
+                            <div class="display-6" th:text="${roles.supports()}">0</div>
+                            <small>Supports</small>
+                        </div>
+                        <div class="col-3">
+                            <div class="display-6" th:text="${roles.pivots()}">0</div>
+                            <small>Pivots</small>
+                        </div>
+                    </div>
+
+                    <div th:if="${!#lists.isEmpty(roles.issues())}" class="alert alert-warning">
+                        <h6>Issues:</h6>
+                        <ul class="mb-0">
+                            <li th:each="issue : ${roles.issues()}" th:text="${issue}">Issue</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Threat Coverage -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-exclamation-triangle me-2"></i>Threat Coverage (Top OU Pokemon)</h5>
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <div class="d-flex justify-content-between">
+                    <span>Threats Handled: [[${threats.threatsHandled()}]] / [[${threats.totalThreats()}]]</span>
+                    <strong th:text="${#numbers.formatDecimal(threats.coverageScore(), 1, 1)} + '%'">0%</strong>
+                </div>
+                <div class="progress" style="height: 8px;">
+                    <div class="progress-bar" th:style="'width:' + ${threats.coverageScore()} + '%'"
+                         th:classappend="${threats.coverageScore() >= 70 ? 'bg-success' : threats.coverageScore() >= 50 ? 'bg-warning' : 'bg-danger'}"></div>
+                </div>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(threats.unbeatableThreats())}" class="alert alert-danger">
+                <h6><i class="bi bi-exclamation-octagon me-1"></i>Unbeatable Threats:</h6>
+                <span th:each="t : ${threats.unbeatableThreats()}" class="badge bg-danger me-1" th:text="${t}">Threat</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="text-center">
+        <a th:href="@{/teams/{id}(id=${team.id})}" class="btn btn-outline-secondary me-2">
+            <i class="bi bi-arrow-left me-1"></i>Back to Team
+        </a>
+        <a th:if="${team.memberCount == 5}" th:href="@{/teams/{id}/recommend(id=${team.id})}" class="btn btn-success">
+            <i class="bi bi-lightbulb me-1"></i>Get 6th Pokemon Recommendations
+        </a>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

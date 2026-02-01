@@ -1,0 +1,54 @@
+spring:
+
+
+  application:
+    name: mainai
+  datasource:
+    url: jdbc:postgresql://localhost:5432/mydatabase
+    username: myuser
+    password: secret
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: mainai-client
+            client-secret: ${KEYCLOAK_CLIENT_SECRET:mainai-secret}
+            scope: openid,profile,email
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+        provider:
+          keycloak:
+            issuer-uri: http://localhost:8180/realms/mainai
+            user-name-attribute: preferred_username
+  cache:
+    type: simple
+
+server:
+  port: 8080
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+
+# PokeAPI Configuration
+pokeapi:
+  url: https://pokeapi.co/api/v2
+
+# ML Model Configuration
+ml:
+  model:
+    path: ${ML_MODEL_PATH:models/}
+
+# Logging
+logging:
+  level:
+    ru.forgear.mainai: DEBUG
+    ru.forgear.mainai.service.pokeapi: INFO

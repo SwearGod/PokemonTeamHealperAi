@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Home')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="text-center mb-5">
+                <h1 class="display-4 mb-3">
+                    <i class="bi bi-controller text-primary"></i>
+                    Pokemon Team Builder AI
+                </h1>
+                <p class="lead text-muted">
+                    Build competitive Pokemon teams with AI-powered analysis and recommendations.
+                    Optimized for Smogon OU format.
+                </p>
+            </div>
+
+            <!-- Sync Status Alert -->
+            <div th:if="${syncing}" class="alert alert-info d-flex align-items-center" role="alert">
+                <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                <div>Syncing Pokemon data from PokeAPI... This may take a few minutes.</div>
+            </div>
+
+            <div th:if="${pokemonCount == 0 && !syncing}" class="alert alert-warning" role="alert">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                No Pokemon data found. <a href="/sync" class="alert-link">Click here to sync data</a>.
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="row g-4 mb-5">
+                <div class="col-md-4">
+                    <div class="card text-center h-100">
+                        <div class="card-body">
+                            <i class="bi bi-database display-4 text-primary mb-3"></i>
+                            <h3 th:text="${pokemonCount}">0</h3>
+                            <p class="text-muted mb-0">Pokemon in Database</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4" sec:authorize="isAuthenticated()">
+                    <div class="card text-center h-100">
+                        <div class="card-body">
+                            <i class="bi bi-people display-4 text-success mb-3"></i>
+                            <h3>Your Teams</h3>
+                            <p class="text-muted mb-0">Build & Analyze</p>
+                            <a href="/teams" class="stretched-link"></a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card text-center h-100">
+                        <div class="card-body">
+                            <i class="bi bi-robot display-4 text-info mb-3"></i>
+                            <h3>AI Analysis</h3>
+                            <p class="text-muted mb-0">Smart Recommendations</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Features -->
+            <div class="row g-4 mb-5">
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="bi bi-shield-check text-success me-2"></i>
+                                Type Coverage Analysis
+                            </h5>
+                            <p class="card-text text-muted">
+                                Analyze offensive and defensive type coverage.
+                                Find weaknesses and unresisted types in your team.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="bi bi-link-45deg text-primary me-2"></i>
+                                Synergy Detection
+                            </h5>
+                            <p class="card-text text-muted">
+                                Find defensive cores - Pokemon pairs that cover each other's weaknesses.
+                                Analyze hazard support and speed tiers.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="bi bi-exclamation-triangle text-warning me-2"></i>
+                                Threat Analysis
+                            </h5>
+                            <p class="card-text text-muted">
+                                Check how your team handles top OU threats.
+                                Identify problematic matchups and get counter suggestions.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="bi bi-lightbulb text-info me-2"></i>
+                                Smart Recommendations
+                            </h5>
+                            <p class="card-text text-muted">
+                                Get AI-powered suggestions for your 6th Pokemon.
+                                Build optimal cores around your favorite Pokemon.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CTA -->
+            <div class="text-center">
+                <div sec:authorize="!isAuthenticated()">
+                    <a href="/oauth2/authorization/keycloak" class="btn btn-primary btn-lg me-2">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Login to Start
+                    </a>
+                </div>
+                <div sec:authorize="isAuthenticated()">
+                    <a href="/teams/new" class="btn btn-primary btn-lg me-2">
+                        <i class="bi bi-plus-circle me-2"></i>Create New Team
+                    </a>
+                </div>
+                <a href="/pokemon" class="btn btn-outline-primary btn-lg">
+                    <i class="bi bi-list me-2"></i>Browse Pokedex
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

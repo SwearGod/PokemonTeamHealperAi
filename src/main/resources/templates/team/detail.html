@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${team.name})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/teams">My Teams</a></li>
+            <li class="breadcrumb-item active" th:text="${team.name}">Team</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 th:text="${team.name}">Team Name</h1>
+            <span class="badge bg-primary me-2" th:text="${team.format}">OU</span>
+            <span th:if="${team.aiRating != null}" class="badge"
+                  th:classappend="${team.aiRating >= 70 ? 'bg-success' : team.aiRating >= 50 ? 'bg-info' : team.aiRating >= 30 ? 'bg-warning' : 'bg-danger'}">
+                Rating: [[${#numbers.formatDecimal(team.aiRating, 1, 1)}]]
+            </span>
+        </div>
+        <div class="btn-group">
+            <a th:href="@{/teams/{id}/analysis(id=${team.id})}" class="btn btn-info">
+                <i class="bi bi-graph-up me-1"></i>Analyze
+            </a>
+            <a th:if="${team.memberCount == 5}" th:href="@{/teams/{id}/recommend(id=${team.id})}" class="btn btn-success">
+                <i class="bi bi-lightbulb me-1"></i>Recommend 6th
+            </a>
+            <a th:href="@{/teams/{id}/edit(id=${team.id})}" class="btn btn-outline-secondary">
+                <i class="bi bi-pencil me-1"></i>Edit
+            </a>
+        </div>
+    </div>
+
+    <!-- Team Description -->
+    <div th:if="${team.description}" class="alert alert-light mb-4">
+        <p class="mb-0" th:text="${team.description}">Description</p>
+    </div>
+
+    <!-- Team Members -->
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-4">
+        <div th:each="member : ${team.members}" class="col">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <img th:src="${member.pokemon.spriteUrl}" th:alt="${member.pokemon.displayName}"
+                             class="pokemon-sprite me-3">
+                        <div>
+                            <h5 class="mb-1">
+                                <span th:if="${member.nickname}" th:text="${member.nickname}">Nickname</span>
+                                <span th:unless="${member.nickname}" th:text="${member.pokemon.displayName}">Pokemon</span>
+                            </h5>
+                            <small th:if="${member.nickname}" class="text-muted"
+                                   th:text="${member.pokemon.displayName}">Pokemon</small>
+                            <div>
+                                <span class="type-badge" th:classappend="'type-' + ${member.pokemon.type1}"
+                                      th:text="${member.pokemon.type1}">Type</span>
+                                <span th:if="${member.pokemon.type2}" class="type-badge ms-1"
+                                      th:classappend="'type-' + ${member.pokemon.type2}"
+                                      th:text="${member.pokemon.type2}">Type</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <table class="table table-sm mb-0">
+                        <tr th:if="${member.ability}">
+                            <td class="text-muted">Ability</td>
+                            <td th:text="${member.ability.displayName}">Ability</td>
+                        </tr>
+                        <tr th:if="${member.item}">
+                            <td class="text-muted">Item</td>
+                            <td th:text="${member.item}">Item</td>
+                        </tr>
+                        <tr th:if="${member.nature}">
+                            <td class="text-muted">Nature</td>
+                            <td th:text="${member.nature}">Nature</td>
+                        </tr>
+                        <tr th:if="${member.teraType}">
+                            <td class="text-muted">Tera Type</td>
+                            <td>
+                                <span class="type-badge" th:classappend="'type-' + ${member.teraType}"
+                                      th:text="${member.teraType}">Type</span>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- Moves -->
+                    <div th:if="${!#lists.isEmpty(member.moves)}" class="mt-3">
+                        <small class="text-muted">Moves:</small>
+                        <ul class="list-unstyled mb-0">
+                            <li th:each="move : ${member.moves}">
+                                <span class="type-badge" th:classappend="'type-' + ${move.type}"
+                                      style="font-size: 0.65rem;" th:text="${move.type}">T</span>
+                                <small th:text="${move.displayName}">Move</small>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- EVs -->
+                    <div th:if="${member.totalEvs > 0}" class="mt-3">
+                        <small class="text-muted">EVs: </small>
+                        <small>
+                            <span th:if="${member.evHp > 0}">[[${member.evHp}]] HP / </span>
+                            <span th:if="${member.evAttack > 0}">[[${member.evAttack}]] Atk / </span>
+                            <span th:if="${member.evDefense > 0}">[[${member.evDefense}]] Def / </span>
+                            <span th:if="${member.evSpecialAttack > 0}">[[${member.evSpecialAttack}]] SpA / </span>
+                            <span th:if="${member.evSpecialDefense > 0}">[[${member.evSpecialDefense}]] SpD / </span>
+                            <span th:if="${member.evSpeed > 0}">[[${member.evSpeed}]] Spe</span>
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Empty Slots -->
+        <div th:if="${team.memberCount < 6}"
+             th:each="i : ${#numbers.sequence(1, 6 - team.memberCount)}" class="col">
+            <div class="card h-100 team-slot">
+                <div class="text-center text-muted">
+                    <i class="bi bi-plus-circle display-4"></i>
+                    <p class="mt-2 mb-0">Empty Slot</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Pokemon Showdown Export</h5>
+            <button class="btn btn-sm btn-outline-primary" onclick="copyExport()">
+                <i class="bi bi-clipboard me-1"></i>Copy
+            </button>
+        </div>
+        <div class="card-body">
+            <pre id="showdown-export" class="bg-light p-3 rounded mb-0" style="white-space: pre-wrap;"><th:block th:each="member : ${team.members}"><th:block th:if="${member.nickname}">[[${member.nickname}]] ([[${member.pokemon.displayName}]])</th:block><th:block th:unless="${member.nickname}">[[${member.pokemon.displayName}]]</th:block><th:block th:if="${member.item}"> @ [[${member.item}]]</th:block>
+<th:block th:if="${member.ability}">Ability: [[${member.ability.displayName}]]
+</th:block><th:block th:if="${member.teraType}">Tera Type: [[${member.teraType}]]
+</th:block><th:block th:if="${member.totalEvs > 0}">EVs: <th:block th:if="${member.evHp > 0}">[[${member.evHp}]] HP / </th:block><th:block th:if="${member.evAttack > 0}">[[${member.evAttack}]] Atk / </th:block><th:block th:if="${member.evDefense > 0}">[[${member.evDefense}]] Def / </th:block><th:block th:if="${member.evSpecialAttack > 0}">[[${member.evSpecialAttack}]] SpA / </th:block><th:block th:if="${member.evSpecialDefense > 0}">[[${member.evSpecialDefense}]] SpD / </th:block><th:block th:if="${member.evSpeed > 0}">[[${member.evSpeed}]] Spe</th:block>
+</th:block><th:block th:if="${member.nature}">[[${member.nature}]] Nature
+</th:block><th:block th:each="move : ${member.moves}">- [[${move.displayName}]]
+</th:block>
+</th:block></pre>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+
+<script>
+function copyExport() {
+    const text = document.getElementById('showdown-export').innerText;
+    navigator.clipboard.writeText(text).then(() => {
+        alert('Copied to clipboard!');
+    });
+}
+</script>
+</body>
+</html>

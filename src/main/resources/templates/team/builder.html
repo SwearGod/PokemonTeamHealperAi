@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${team != null} ? 'Edit ' + ${team.name} : 'New Team')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container-fluid">
+    <h1 class="mb-4">
+        <i class="bi bi-hammer me-2"></i>
+        <span th:if="${team != null}">Edit Team</span>
+        <span th:unless="${team != null}">Create New Team</span>
+    </h1>
+
+    <div class="row">
+        <!-- Left Column: Team Form & Slots -->
+        <div class="col-lg-3 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Team Info</h5>
+                </div>
+                <div class="card-body">
+                    <form id="teamForm">
+                        <input type="hidden" id="teamId" th:value="${team != null} ? ${team.id} : ''">
+
+                        <div class="mb-3">
+                            <label class="form-label">Team Name</label>
+                            <input type="text" id="teamName" class="form-control" required
+                                   th:value="${team != null} ? ${team.name} : ''" placeholder="My Awesome Team">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Format</label>
+                            <select id="teamFormat" class="form-select" onchange="onFormatChange()">
+                                <option value="OU" th:selected="${team != null && team.format == 'OU'}">OU</option>
+                                <option value="UU" th:selected="${team != null && team.format == 'UU'}">UU</option>
+                                <option value="RU" th:selected="${team != null && team.format == 'RU'}">RU</option>
+                                <option value="NU" th:selected="${team != null && team.format == 'NU'}">NU</option>
+                                <option value="Ubers" th:selected="${team != null && team.format == 'Ubers'}">Ubers</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea id="teamDescription" class="form-control" rows="2"
+                                      th:text="${team != null} ? ${team.description} : ''"
+                                      placeholder="Describe your team strategy..."></textarea>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input type="checkbox" id="teamPublic" class="form-check-input"
+                                   th:checked="${team != null && team.isPublic}">
+                            <label class="form-check-label">Make team public</label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-save me-1"></i>Save Team
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Team Slots -->
+            <div class="card mt-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Team (<span id="memberCount">0</span>/6)</h5>
+                    <span id="teamScore" class="badge bg-secondary">--</span>
+                </div>
+                <div class="card-body">
+                    <div id="teamSlots" class="row row-cols-3 g-2">
+                        <div th:each="i : ${#numbers.sequence(1, 6)}" class="col">
+                            <div class="team-slot" th:id="'slot-' + ${i}" th:data-slot="${i}"
+                                 onclick="selectSlot(this)">
+                                <i class="bi bi-plus"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center Column: Pokemon Picker -->
+        <div class="col-lg-5 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Select Pokemon</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <input type="text" id="pokemonSearch" class="form-control"
+                                   placeholder="Search Pokemon..." oninput="filterPokemon()">
+                        </div>
+                        <div class="col-md-3">
+                            <select id="typeFilter" class="form-select" onchange="filterPokemon()">
+                                <option value="">All Types</option>
+                                <option th:each="t : ${types}" th:value="${t}" th:text="${t}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select id="tierFilter" class="form-select" onchange="filterPokemon()">
+                                <option value="">All Tiers</option>
+                                <option value="OU">OU</option>
+                                <option value="UU">UU</option>
+                                <option value="RU">RU</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="pokemonGrid" class="row row-cols-4 row-cols-md-5 g-2" style="max-height: 600px; overflow-y: auto;">
+                        <div th:each="p : ${pokemon}" class="col pokemon-item"
+                             th:data-name="${p.name}" th:data-type1="${p.type1}"
+                             th:data-type2="${p.type2}" th:data-tier="${p.tier}"
+                             th:data-id="${p.id}">
+                            <div class="card pokemon-card text-center p-2" style="cursor: pointer;"
+                                 th:data-pokemon-id="${p.id}"
+                                 th:data-pokemon-name="${p.displayName}"
+                                 th:data-pokemon-sprite="${p.spriteUrl}"
+                                 onclick="addPokemonFromCard(this)">
+                                <img th:src="${p.spriteUrl}" th:alt="${p.displayName}"
+                                     style="width: 48px; height: 48px; margin: 0 auto; image-rendering: pixelated;">
+                                <small class="text-truncate" style="font-size: 10px;" th:text="${p.displayName}">Pokemon</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: AI Advisor Panel -->
+        <div class="col-lg-4 mb-4">
+            <div class="card border-primary" id="aiAdvisorPanel">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-robot me-2"></i>AI Advisor
+                        <span id="aiLoadingSpinner" class="spinner-border spinner-border-sm ms-2 d-none" role="status"></span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Empty State -->
+                    <div id="aiEmptyState" class="text-center text-muted py-4">
+                        <i class="bi bi-lightbulb" style="font-size: 3rem;"></i>
+                        <p class="mt-2">Add Pokemon to your team to get AI-powered analysis and recommendations</p>
+                    </div>
+
+                    <!-- Analysis Content (hidden initially) -->
+                    <div id="aiAnalysisContent" class="d-none">
+                        <!-- Overall Score -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong>Team Rating</strong>
+                                <span id="aiOverallScore" class="badge bg-secondary fs-6">--</span>
+                            </div>
+                            <div class="progress mt-1" style="height: 8px;">
+                                <div id="aiScoreBar" class="progress-bar" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Quick Stats -->
+                        <div class="row text-center mb-3">
+                            <div class="col-3">
+                                <div class="small text-muted">Offense</div>
+                                <strong id="aiOffenseScore">--</strong>
+                            </div>
+                            <div class="col-3">
+                                <div class="small text-muted">Defense</div>
+                                <strong id="aiDefenseScore">--</strong>
+                            </div>
+                            <div class="col-3">
+                                <div class="small text-muted">Sweepers</div>
+                                <strong id="aiSweepers">0</strong>
+                            </div>
+                            <div class="col-3">
+                                <div class="small text-muted">Walls</div>
+                                <strong id="aiWalls">0</strong>
+                            </div>
+                        </div>
+
+                        <!-- Warnings -->
+                        <div id="aiWarnings" class="mb-3"></div>
+
+                        <!-- Type Coverage Chart -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <strong>Type Coverage</strong>
+                                <button class="btn btn-sm btn-outline-secondary" type="button"
+                                        data-bs-toggle="collapse" data-bs-target="#typeCoverageDetails">
+                                    <i class="bi bi-chevron-down"></i>
+                                </button>
+                            </div>
+                            <div class="collapse" id="typeCoverageDetails">
+                                <div id="aiTypeChart" class="row row-cols-6 g-1"></div>
+                            </div>
+                            <div id="aiTypeQuickView" class="d-flex flex-wrap gap-1"></div>
+                        </div>
+
+                        <!-- Strengths & Weaknesses -->
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <h6 class="text-success"><i class="bi bi-check-circle"></i> Strengths</h6>
+                                <ul id="aiStrengths" class="list-unstyled small"></ul>
+                            </div>
+                            <div class="col-6">
+                                <h6 class="text-danger"><i class="bi bi-exclamation-circle"></i> Weaknesses</h6>
+                                <ul id="aiWeaknesses" class="list-unstyled small"></ul>
+                            </div>
+                        </div>
+
+                        <!-- AI Recommendations -->
+                        <div id="aiRecommendationsSection">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <strong>Recommended Pokemon</strong>
+                                <button class="btn btn-sm btn-outline-primary" onclick="refreshRecommendations()">
+                                    <i class="bi bi-arrow-clockwise"></i>
+                                </button>
+                            </div>
+                            <div id="aiRecommendations"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+
+<style>
+    .recommendation-card {
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .recommendation-card:hover {
+        background-color: #f8f9fa;
+        transform: translateX(5px);
+    }
+    .type-chip {
+        display: inline-block;
+        width: 28px;
+        height: 28px;
+        border-radius: 4px;
+        text-align: center;
+        line-height: 28px;
+        font-size: 9px;
+        font-weight: bold;
+        color: white;
+        text-shadow: 1px 1px 1px rgba(0,0,0,0.3);
+    }
+    .type-chip.weakness { border: 2px solid #dc3545; }
+    .type-chip.critical { background-color: #dc3545 !important; }
+    .type-chip.covered { opacity: 0.4; }
+    .type-chip.unresisted { box-shadow: 0 0 5px #ffc107; }
+    .warning-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 4px;
+        margin-bottom: 4px;
+    }
+    .warning-item.danger { background-color: rgba(220, 53, 69, 0.1); border-left: 3px solid #dc3545; }
+    .warning-item.warning { background-color: rgba(255, 193, 7, 0.1); border-left: 3px solid #ffc107; }
+    .warning-item.info { background-color: rgba(13, 110, 253, 0.1); border-left: 3px solid #0d6efd; }
+</style>
+
+<script th:inline="javascript">
+    let selectedSlot = null;
+    let teamMembers = [];
+    let analysisDebounceTimer = null;
+    let lastAnalysisRequest = null;
+
+    // Initialize with existing team members
+    /*[# th:if="${team != null}"]*/
+    /*[# th:each="member : ${team.members}"]*/
+    teamMembers.push({
+        slot: /*[[${member.slot}]]*/ 1,
+        pokemonId: /*[[${member.pokemon.id}]]*/ 0,
+        name: /*[[${member.pokemon.displayName}]]*/ 'Pokemon',
+        sprite: /*[[${member.pokemon.spriteUrl}]]*/ ''
+    });
+    /*[/]*/
+    /*[/]*/
+
+    document.addEventListener('DOMContentLoaded', function() {
+        updateTeamDisplay();
+        updateAIAnalysis();
+    });
+
+    function selectSlot(element) {
+        document.querySelectorAll('.team-slot').forEach(s => s.classList.remove('border-primary'));
+        element.classList.add('border-primary');
+        selectedSlot = parseInt(element.dataset.slot);
+    }
+
+    function addPokemonFromCard(element) {
+        const id = parseInt(element.dataset.pokemonId);
+        const name = element.dataset.pokemonName;
+        const sprite = element.dataset.pokemonSprite;
+        addPokemon(id, name, sprite);
+    }
+
+    function addPokemon(id, name, sprite) {
+        if (selectedSlot === null) {
+            for (let i = 1; i <= 6; i++) {
+                if (!teamMembers.find(m => m.slot === i)) {
+                    selectedSlot = i;
+                    break;
+                }
+            }
+        }
+
+        if (selectedSlot === null) {
+            alert('Team is full! Click a slot to replace.');
+            return;
+        }
+
+        teamMembers = teamMembers.filter(m => m.slot !== selectedSlot);
+        teamMembers.push({
+            slot: selectedSlot,
+            pokemonId: id,
+            name: name,
+            sprite: sprite
+        });
+
+        updateTeamDisplay();
+        selectedSlot = null;
+        document.querySelectorAll('.team-slot').forEach(s => s.classList.remove('border-primary'));
+
+        // Trigger AI analysis with debounce
+        debouncedAnalysis();
+    }
+
+    function removePokemon(slot) {
+        teamMembers = teamMembers.filter(m => m.slot !== slot);
+        updateTeamDisplay();
+        debouncedAnalysis();
+    }
+
+    function updateTeamDisplay() {
+        for (let i = 1; i <= 6; i++) {
+            const slot = document.getElementById('slot-' + i);
+            const member = teamMembers.find(m => m.slot === i);
+
+            if (member) {
+                slot.innerHTML = `
+                    <div class="text-center position-relative">
+                        <img src="${member.sprite}" alt="${member.name}"
+                             style="width: 64px; height: 64px; image-rendering: pixelated;">
+                        <button class="btn btn-sm btn-danger position-absolute top-0 end-0"
+                                style="padding: 0 4px; font-size: 10px;"
+                                onclick="event.stopPropagation(); removePokemon(${i})">
+                            <i class="bi bi-x"></i>
+                        </button>
+                        <small class="d-block text-truncate" style="font-size: 10px;">${member.name}</small>
+                    </div>
+                `;
+                slot.classList.add('filled');
+            } else {
+                slot.innerHTML = '<i class="bi bi-plus"></i>';
+                slot.classList.remove('filled');
+            }
+        }
+
+        document.getElementById('memberCount').textContent = teamMembers.length;
+    }
+
+    function filterPokemon() {
+        const search = document.getElementById('pokemonSearch').value.toLowerCase();
+        const type = document.getElementById('typeFilter').value;
+        const tier = document.getElementById('tierFilter').value;
+
+        document.querySelectorAll('.pokemon-item').forEach(item => {
+            const name = item.dataset.name.toLowerCase();
+            const type1 = item.dataset.type1;
+            const type2 = item.dataset.type2 || '';
+            const itemTier = item.dataset.tier || '';
+
+            const matchSearch = name.includes(search);
+            const matchType = !type || type1 === type || type2 === type;
+            const matchTier = !tier || itemTier === tier;
+
+            item.style.display = (matchSearch && matchType && matchTier) ? '' : 'none';
+        });
+    }
+
+    function onFormatChange() {
+        debouncedAnalysis();
+    }
+
+    function debouncedAnalysis() {
+        if (analysisDebounceTimer) {
+            clearTimeout(analysisDebounceTimer);
+        }
+        analysisDebounceTimer = setTimeout(updateAIAnalysis, 300);
+    }
+
+    async function updateAIAnalysis() {
+        const emptyState = document.getElementById('aiEmptyState');
+        const content = document.getElementById('aiAnalysisContent');
+        const spinner = document.getElementById('aiLoadingSpinner');
+
+        if (teamMembers.length === 0) {
+            emptyState.classList.remove('d-none');
+            content.classList.add('d-none');
+            document.getElementById('teamScore').textContent = '--';
+            document.getElementById('teamScore').className = 'badge bg-secondary';
+            return;
+        }
+
+        emptyState.classList.add('d-none');
+        content.classList.remove('d-none');
+        spinner.classList.remove('d-none');
+
+        const pokemonIds = teamMembers.map(m => m.pokemonId);
+        const format = document.getElementById('teamFormat').value;
+
+        const requestKey = JSON.stringify({ pokemonIds, format });
+        if (requestKey === lastAnalysisRequest) {
+            spinner.classList.add('d-none');
+            return;
+        }
+        lastAnalysisRequest = requestKey;
+
+        try {
+            const [analysisResponse, recommendResponse] = await Promise.all([
+                fetch('/api/v1/realtime/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pokemonIds, format })
+                }),
+                fetch('/api/v1/realtime/recommend?topN=5', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pokemonIds, format })
+                })
+            ]);
+
+            const analysis = await analysisResponse.json();
+            const recommendations = await recommendResponse.json();
+
+            renderAnalysis(analysis);
+            renderRecommendations(recommendations);
+        } catch (error) {
+            console.error('AI Analysis error:', error);
+        } finally {
+            spinner.classList.add('d-none');
+        }
+    }
+
+    function renderAnalysis(analysis) {
+        // Update overall score
+        const score = Math.round(analysis.overallScore);
+        document.getElementById('aiOverallScore').textContent = score;
+        document.getElementById('aiScoreBar').style.width = score + '%';
+
+        const scoreClass = score >= 70 ? 'bg-success' : score >= 50 ? 'bg-info' : score >= 30 ? 'bg-warning' : 'bg-danger';
+        document.getElementById('aiOverallScore').className = 'badge fs-6 ' + scoreClass;
+        document.getElementById('aiScoreBar').className = 'progress-bar ' + scoreClass;
+
+        // Update team score badge
+        document.getElementById('teamScore').textContent = score + '/100';
+        document.getElementById('teamScore').className = 'badge ' + scoreClass;
+
+        // Update quick stats
+        document.getElementById('aiOffenseScore').textContent = Math.round(analysis.offensiveScore) + '%';
+        document.getElementById('aiDefenseScore').textContent = Math.round(analysis.defensiveScore) + '%';
+        document.getElementById('aiSweepers').textContent = analysis.roles?.sweepers || 0;
+        document.getElementById('aiWalls').textContent = analysis.roles?.walls || 0;
+
+        // Render warnings
+        const warningsDiv = document.getElementById('aiWarnings');
+        warningsDiv.innerHTML = '';
+
+        if (analysis.recommendations && analysis.recommendations.length > 0) {
+            analysis.recommendations.slice(0, 4).forEach(rec => {
+                const icon = rec.severity === 'danger' ? 'exclamation-triangle-fill' :
+                            rec.severity === 'warning' ? 'exclamation-circle-fill' : 'info-circle-fill';
+                warningsDiv.innerHTML += `
+                    <div class="warning-item ${rec.severity}">
+                        <i class="bi bi-${icon}"></i>
+                        <div>
+                            <div class="small fw-bold">${rec.message}</div>
+                            <div class="small text-muted">${rec.suggestion}</div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Render type chart quick view
+        const quickView = document.getElementById('aiTypeQuickView');
+        quickView.innerHTML = '';
+
+        if (analysis.criticalWeaknesses?.length > 0) {
+            quickView.innerHTML += '<span class="small text-danger me-1">Critical:</span>';
+            analysis.criticalWeaknesses.forEach(type => {
+                quickView.innerHTML += `<span class="type-badge type-${type}">${type}</span> `;
+            });
+        }
+
+        if (analysis.unresistedTypes?.length > 0) {
+            quickView.innerHTML += '<span class="small text-warning ms-2 me-1">No resist:</span>';
+            analysis.unresistedTypes.slice(0, 4).forEach(type => {
+                quickView.innerHTML += `<span class="type-badge type-${type}" style="opacity:0.7">${type}</span> `;
+            });
+        }
+
+        // Render full type chart
+        const typeChart = document.getElementById('aiTypeChart');
+        typeChart.innerHTML = '';
+
+        if (analysis.typeChart) {
+            Object.entries(analysis.typeChart).forEach(([type, data]) => {
+                let classes = 'type-chip type-' + type;
+                let title = type + '\n';
+
+                if (data.isCriticalWeakness) {
+                    classes += ' critical';
+                    title += 'CRITICAL: ' + data.weaknessCount + ' weak\n';
+                } else if (data.weaknessCount > 0) {
+                    classes += ' weakness';
+                    title += data.weaknessCount + ' weak\n';
+                }
+
+                if (data.isUnresisted) {
+                    classes += ' unresisted';
+                    title += 'No resist!\n';
+                }
+
+                if (data.resistCount > 0) title += data.resistCount + ' resist\n';
+                if (data.immuneCount > 0) title += data.immuneCount + ' immune\n';
+                if (data.canHitSuperEffective) title += 'Can hit SE';
+                else classes += ' covered';
+
+                typeChart.innerHTML += `<div class="col"><span class="${classes}" title="${title}">${type.substring(0, 3)}</span></div>`;
+            });
+        }
+
+        // Render strengths and weaknesses
+        const strengthsList = document.getElementById('aiStrengths');
+        const weaknessesList = document.getElementById('aiWeaknesses');
+
+        strengthsList.innerHTML = '';
+        weaknessesList.innerHTML = '';
+
+        if (analysis.strengths?.length > 0) {
+            analysis.strengths.slice(0, 4).forEach(s => {
+                strengthsList.innerHTML += `<li><i class="bi bi-check text-success me-1"></i>${s}</li>`;
+            });
+        } else {
+            strengthsList.innerHTML = '<li class="text-muted">Building...</li>';
+        }
+
+        if (analysis.weaknesses?.length > 0) {
+            analysis.weaknesses.slice(0, 4).forEach(w => {
+                weaknessesList.innerHTML += `<li><i class="bi bi-x text-danger me-1"></i>${w}</li>`;
+            });
+        } else {
+            weaknessesList.innerHTML = '<li class="text-muted">None yet</li>';
+        }
+    }
+
+    function renderRecommendations(recommendations) {
+        const container = document.getElementById('aiRecommendations');
+        container.innerHTML = '';
+
+        if (teamMembers.length >= 6) {
+            container.innerHTML = '<div class="text-muted text-center small">Team is complete!</div>';
+            return;
+        }
+
+        if (!recommendations || recommendations.length === 0) {
+            container.innerHTML = '<div class="text-muted text-center small">No recommendations available</div>';
+            return;
+        }
+
+        recommendations.slice(0, 5).forEach(rec => {
+            container.innerHTML += `
+                <div class="recommendation-card d-flex align-items-center p-2 border-bottom"
+                     onclick="addPokemon(${rec.id}, '${rec.name}', '${rec.spriteUrl || ''}')">
+                    <img src="${rec.spriteUrl || ''}" alt="${rec.name}"
+                         style="width: 40px; height: 40px; image-rendering: pixelated;">
+                    <div class="ms-2 flex-grow-1">
+                        <div class="fw-bold small">${rec.name}</div>
+                        <div class="small text-muted">${rec.reasons?.slice(0, 2).join(', ') || 'Good addition'}</div>
+                    </div>
+                    <span class="badge ${rec.score >= 70 ? 'bg-success' : rec.score >= 50 ? 'bg-info' : 'bg-secondary'}">${Math.round(rec.score)}</span>
+                </div>
+            `;
+        });
+    }
+
+    async function refreshRecommendations() {
+        const pokemonIds = teamMembers.map(m => m.pokemonId);
+        const format = document.getElementById('teamFormat').value;
+
+        try {
+            const response = await fetch('/api/v1/realtime/recommend?topN=5', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pokemonIds, format })
+            });
+            const recommendations = await response.json();
+            renderRecommendations(recommendations);
+        } catch (error) {
+            console.error('Failed to refresh recommendations:', error);
+        }
+    }
+
+    document.getElementById('teamForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const teamId = document.getElementById('teamId').value;
+        const data = {
+            name: document.getElementById('teamName').value,
+            format: document.getElementById('teamFormat').value,
+            description: document.getElementById('teamDescription').value,
+            isPublic: document.getElementById('teamPublic').checked,
+            members: teamMembers.map(m => ({ pokemonId: m.pokemonId }))
+        };
+
+        try {
+            const url = teamId ? `/api/v1/teams/${teamId}` : '/api/v1/teams';
+            const method = teamId ? 'PUT' : 'POST';
+
+            const response = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                window.location.href = `/teams/${result.id}`;
+            } else {
+                alert('Error saving team');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Error saving team');
+        }
+    });
+</script>
+</body>
+</html>
